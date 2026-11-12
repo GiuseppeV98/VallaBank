@@ -3,6 +3,7 @@ package com.vallabank.backend.transaction;
 
 import com.vallabank.backend.account.Account;
 import com.vallabank.backend.account.AccountRepository;
+import com.vallabank.backend.security.AccountOwnershipGuard;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,17 +23,20 @@ public class TransferService {
     private final TransferRepository transferRepository;
     private final AccountTransactionRepository transactionRepository;
     private final TransferIdempotencyRepository idempotencyRepository;
+    private final AccountOwnershipGuard ownershipGuard;
 
     public TransferService(
             AccountRepository accountRepository,
             TransferRepository transferRepository,
             AccountTransactionRepository transactionRepository,
-            TransferIdempotencyRepository idempotencyRepository
+            TransferIdempotencyRepository idempotencyRepository,
+            AccountOwnershipGuard ownershipGuard
     ) {
         this.accountRepository = accountRepository;
         this.transferRepository = transferRepository;
         this.transactionRepository = transactionRepository;
         this.idempotencyRepository = idempotencyRepository;
+        this.ownershipGuard = ownershipGuard;
     }
 
     @Transactional
@@ -41,7 +45,7 @@ public class TransferService {
             UUID idempotencyKey
     ) {
 
-        // 1. Validazione
+        // 1. Validazione della richiesta
         if (request == null || idempotencyKey == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -69,21 +73,22 @@ public class TransferService {
             );
         }
 
-        // 2. Prenotazione della chiave
+        // 2. Verifica del proprietario del conto di origine
+        ownershipGuard.requireAccountOwner(fromId);
+
+        // 3. Gestione idempotenza
         boolean newRequest = idempotencyRepository.reserve(
-                idempotencyKey, request
+                idempotencyKey,
+                request
         );
 
         if (!newRequest) {
-
             TransferIdempotencyRepository.StoredTransfer previous =
                     idempotencyRepository.findByKey(idempotencyKey);
 
-            // Stessa chiave ma dati diversi
             if (!previous.fromAccountId().equals(fromId)
                     || !previous.toAccountId().equals(toId)
                     || previous.amount().compareTo(amount) != 0) {
-
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
                         "Idempotency key already used for another request"
@@ -97,7 +102,6 @@ public class TransferService {
                 );
             }
 
-            // Restituisce il trasferimento originale
             return new TransferResponse(
                     previous.transferId(),
                     previous.fromAccountId(),
@@ -107,40 +111,45 @@ public class TransferService {
             );
         }
 
-        // 3. Acquisizione dei lock in ordine stabile
+        // 4. Lock dei conti in ordine stabile
         UUID firstId = fromId.compareTo(toId) < 0 ? fromId : toId;
         UUID secondId = fromId.compareTo(toId) < 0 ? toId : fromId;
 
         Account first = accountRepository.findByIdForUpdate(firstId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Account not found"
+                        HttpStatus.NOT_FOUND,
+                        "Account not found"
                 ));
 
         Account second = accountRepository.findByIdForUpdate(secondId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Account not found"
+                        HttpStatus.NOT_FOUND,
+                        "Account not found"
                 ));
 
         Account source = fromId.equals(firstId) ? first : second;
         Account destination = toId.equals(firstId) ? first : second;
 
-        // 4. Controlli bancari
+        // 5. Controlli bancari
         if (!"ACTIVE".equals(source.getStatus())
                 || !"ACTIVE".equals(destination.getStatus())) {
             throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Account is not active"
+                    HttpStatus.CONFLICT,
+                    "Account is not active"
             );
         }
 
         if (!source.getCurrency().equals(destination.getCurrency())) {
             throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Currency mismatch"
+                    HttpStatus.CONFLICT,
+                    "Currency mismatch"
             );
         }
 
         if (source.getBalance().compareTo(amount) < 0) {
             throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Insufficient funds"
+                    HttpStatus.CONFLICT,
+                    "Insufficient funds"
             );
         }
 
@@ -152,33 +161,38 @@ public class TransferService {
             );
         }
 
-        // 5. Aggiornamento saldi
+        // 6. Aggiornamento dei saldi
         source.withdraw(amount);
         destination.deposit(amount);
 
-        // 6. Registrazione trasferimento
+        // 7. Registrazione del trasferimento
         Transfer transfer = new Transfer(fromId, toId, amount);
         transferRepository.saveAndFlush(transfer);
 
-        // 7. Registrazione movimenti
+        // 8. Registrazione dei movimenti
         AccountTransaction outgoing = AccountTransaction.transferOut(
-                source, amount, source.getBalance(), transfer.getId()
+                source,
+                amount,
+                source.getBalance(),
+                transfer.getId()
         );
 
         AccountTransaction incoming = AccountTransaction.transferIn(
-                destination, amount, destination.getBalance(), transfer.getId()
+                destination,
+                amount,
+                destination.getBalance(),
+                transfer.getId()
         );
 
         transactionRepository.save(outgoing);
         transactionRepository.save(incoming);
 
-        // 8. Completamento idempotenza
+        // 9. Completamento idempotenza
         idempotencyRepository.complete(
                 idempotencyKey,
                 transfer.getId()
         );
 
-        // 9. Risposta
         return new TransferResponse(
                 transfer.getId(),
                 fromId,

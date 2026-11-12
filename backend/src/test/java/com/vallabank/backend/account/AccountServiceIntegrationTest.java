@@ -15,9 +15,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.vallabank.backend.security.AccountOwnershipGuard;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @SpringBootTest
 @Transactional
 class AccountServiceIntegrationTest {
+@MockitoBean
+private AccountOwnershipGuard ownershipGuard;
 @Autowired
 private AccountService accountService;
 

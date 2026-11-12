@@ -29,10 +29,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
+import com.vallabank.backend.security.AccountOwnershipGuard;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @SpringBootTest
 @AutoConfigureMockMvc
 class TransferConcurrencyIntegrationTest {
-
+    
+    @MockitoBean
+    private AccountOwnershipGuard ownershipGuard;    
     @Autowired
     private MockMvc mockMvc;
 

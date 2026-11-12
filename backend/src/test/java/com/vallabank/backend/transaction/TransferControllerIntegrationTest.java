@@ -21,11 +21,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
+import com.vallabank.backend.security.AccountOwnershipGuard;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 @WithMockUser(roles = "CUSTOMER")
 class TransferControllerIntegrationTest {
+    @MockitoBean
+    private AccountOwnershipGuard ownershipGuard;
 
     private static final String IBAN_A =
             "IT10X0542811101000000000002";

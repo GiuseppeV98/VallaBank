@@ -21,11 +21,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.springframework.security.test.context.support.WithMockUser;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import com.vallabank.backend.security.AccountOwnershipGuard;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @SpringBootTest
 @AutoConfigureMockMvc
 @WithMockUser(roles = "CUSTOMER")
 class AccountControllerIntegrationTest {
-
+    @MockitoBean
+    private AccountOwnershipGuard ownershipGuard;
     @Autowired
     private MockMvc mockMvc;
 
