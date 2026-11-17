@@ -3,6 +3,7 @@ package com.vallabank.backend.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -23,8 +24,23 @@ public class SecurityConfig {
 
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/**").hasRole("CUSTOMER")
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/onboarding/register",
+                    "/api/onboarding/activate"
+                ).permitAll()
+
+                .requestMatchers("/api/**")
+                    .hasRole("CUSTOMER")
+
                 .anyRequest().denyAll()
+            )
+            .csrf(csrf -> csrf
+                .ignoringRequestMatchers(
+                    "/api/onboarding/register",
+                    "/api/onboarding/activate"
+                )
             )
             .httpBasic(Customizer.withDefaults())
             .formLogin(AbstractHttpConfigurer::disable);

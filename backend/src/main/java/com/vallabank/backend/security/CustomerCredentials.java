@@ -100,4 +100,15 @@ public class CustomerCredentials {
     public OffsetDateTime getUpdatedAt() {
         return updatedAt;
     }
+
+    public void activate() {
+        if (this.enabled) {
+            throw new IllegalStateException(
+                    "Le credenziali sono gia attive"
+            );
+        }
+
+        this.enabled = true;
+    }
+
 }
