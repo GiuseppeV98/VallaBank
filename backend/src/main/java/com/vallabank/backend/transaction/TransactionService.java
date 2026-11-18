@@ -47,11 +47,13 @@ public class TransactionService {
             );
         }
 
-        Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Account not found"
-                ));
+        
+        Account account = accountRepository.findByIdForUpdate(accountId)
+        .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Account not found"
+        ));
+
 
         if (!"ACTIVE".equals(account.getStatus())) {
             throw new ResponseStatusException(

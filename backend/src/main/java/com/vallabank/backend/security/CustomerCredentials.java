@@ -111,4 +111,15 @@ public class CustomerCredentials {
         this.enabled = true;
     }
 
+    public void changePasswordHash(String newPasswordHash) {
+        if (newPasswordHash == null || newPasswordHash.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Password hash obbligatorio"
+            );
+        }
+
+        this.passwordHash = newPasswordHash;
+    }
+
+
 }

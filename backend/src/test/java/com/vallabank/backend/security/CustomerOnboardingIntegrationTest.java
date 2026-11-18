@@ -278,7 +278,7 @@ class CustomerOnboardingIntegrationTest {
                 post("/api/onboarding/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registrationJson(email, PASSWORD))
-        ).andExpect(status().isConflict());
+        ).andExpect(status().isAccepted());
 
         // Una registrazione duplicata non invia
         // una seconda email
@@ -300,7 +300,7 @@ class CustomerOnboardingIntegrationTest {
                 post("/api/onboarding/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registrationJson(email, PASSWORD))
-        ).andExpect(status().isConflict());
+        ).andExpect(status().isAccepted());
 
         assertTrue(
                 credentialsRepository

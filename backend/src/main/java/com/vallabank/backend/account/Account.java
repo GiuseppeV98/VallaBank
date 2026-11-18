@@ -143,4 +143,55 @@ public void withdraw(BigDecimal amount) {
     this.balance = this.balance.subtract(amount).setScale(2);
 }
 
+public void block() {
+
+    if ("BLOCKED".equals(status)) {
+        return;
+    }
+
+    if (!"ACTIVE".equals(status)) {
+        throw new IllegalStateException(
+                "Only active accounts can be blocked"
+        );
+    }
+
+    this.status = "BLOCKED";
+}
+
+public void unblock() {
+
+    if ("ACTIVE".equals(status)) {
+        return;
+    }
+
+    if (!"BLOCKED".equals(status)) {
+        throw new IllegalStateException(
+                "Closed accounts cannot be reactivated"
+        );
+    }
+
+    this.status = "ACTIVE";
+}
+
+public void closeAccount() {
+
+    if ("CLOSED".equals(status)) {
+        return;
+    }
+
+    if (!"ACTIVE".equals(status)) {
+        throw new IllegalStateException(
+                "Blocked accounts cannot be closed"
+        );
+    }
+
+    if (balance.compareTo(BigDecimal.ZERO) != 0) {
+        throw new IllegalStateException(
+                "Account balance must be zero"
+        );
+    }
+
+    this.status = "CLOSED";
+}
+
 }

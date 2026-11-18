@@ -4,12 +4,10 @@ package com.vallabank.backend.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -24,11 +22,12 @@ public class SecurityConfig {
 
         http
             .authorizeHttpRequests(auth -> auth
-
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/onboarding/register",
-                    "/api/onboarding/activate"
+                    "/api/onboarding/activate",
+                    "/api/auth/password/forgot",
+                    "/api/auth/password/reset"
                 ).permitAll()
 
                 .requestMatchers("/api/**")
@@ -39,7 +38,9 @@ public class SecurityConfig {
             .csrf(csrf -> csrf
                 .ignoringRequestMatchers(
                     "/api/onboarding/register",
-                    "/api/onboarding/activate"
+                    "/api/onboarding/activate",
+                    "/api/auth/password/forgot",
+                    "/api/auth/password/reset"
                 )
             )
             .httpBasic(Customizer.withDefaults())
@@ -50,6 +51,7 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+        return PasswordEncoderFactories
+                .createDelegatingPasswordEncoder();
     }
 }

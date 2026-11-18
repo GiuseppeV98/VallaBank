@@ -70,12 +70,15 @@ public class CustomerOnboardingService {
             );
         }
 
+        
+        String passwordHash = passwordEncoder.encode(password);
+
         if (customerRepository.existsByEmailIgnoreCase(email)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Indirizzo email gia registrato"
-            );
+                // Risposta HTTP identica alla registrazione accettata.
+                // Non creiamo credenziali e non inviamo altre email.
+        return;
         }
+
 
         // 1. Creazione dell'anagrafica
         Customer customer = new Customer(
@@ -87,7 +90,6 @@ public class CustomerOnboardingService {
         customer = customerRepository.saveAndFlush(customer);
 
         // 2. Hash della password
-        String passwordHash = passwordEncoder.encode(password);
 
         // 3. Creazione delle credenziali disabilitate
         CustomerCredentials credentials =
