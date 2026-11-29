@@ -1,24 +1,51 @@
+import { Route, Routes } from 'react-router'
+
+import MainLayout from './layouts/MainLayout'
+
 import HomePage from './pages/HomePage'
+import AccountsPage from './pages/AccountsPage'
+import TransactionsPage from './pages/TransactionsPage'
+import TransfersPage from './pages/TransfersPage'
+import ProfilePage from './pages/ProfilePage'
+import NotFoundPage from './pages/NotFoundPage'
+
 import './App.css'
 
 function App() {
   return (
-    <div className="app">
-      <header className="app-header">
-        <div className="header-content">
-          <span className="brand">VallaBank</span>
-          <span className="brand-subtitle">Digital Banking</span>
-        </div>
-      </header>
+    <Routes>
+      <Route path="/" element={<MainLayout />}>
+        <Route
+          index
+          element={<HomePage />}
+        />
 
-      <main className="app-main">
-        <HomePage />
-      </main>
+        <Route
+          path="accounts"
+          element={<AccountsPage />}
+        />
 
-      <footer className="app-footer">
-        VallaBank — Digital Banking
-      </footer>
-    </div>
+        <Route
+          path="transactions"
+          element={<TransactionsPage />}
+        />
+
+        <Route
+          path="transfers"
+          element={<TransfersPage />}
+        />
+
+        <Route
+          path="profile"
+          element={<ProfilePage />}
+        />
+
+        <Route
+          path="*"
+          element={<NotFoundPage />}
+        />
+      </Route>
+    </Routes>
   )
 }
 

@@ -1,19 +1,34 @@
-const features = [
+import { Link } from 'react-router'
+
+import CustomerSummaryPanel
+  from '../components/CustomerSummaryPanel'
+
+interface HomeFeature {
+  title: string
+  description: string
+  path: string
+}
+
+const features: HomeFeature[] = [
   {
     title: 'Conti bancari',
     description: 'Consulta e gestisci i tuoi conti.',
+    path: '/accounts',
   },
   {
     title: 'Bonifici',
     description: 'Trasferisci denaro tra conti.',
+    path: '/transfers',
   },
   {
     title: 'Movimenti',
     description: 'Consulta lo storico delle operazioni.',
+    path: '/transactions',
   },
   {
     title: 'Sicurezza',
     description: 'Gestisci la sicurezza del tuo profilo.',
+    path: '/profile',
   },
 ]
 
@@ -31,15 +46,26 @@ function HomePage() {
         operazioni bancarie in un unico spazio.
       </p>
 
+      <CustomerSummaryPanel />
+
       <div className="features-grid">
         {features.map((feature) => (
-          <article
-            className="feature-card"
-            key={feature.title}
+          <Link
+            key={feature.path}
+            to={feature.path}
+            className="feature-card feature-link"
           >
             <h2>{feature.title}</h2>
+
             <p>{feature.description}</p>
-          </article>
+
+            <span
+              className="feature-action"
+              aria-hidden="true"
+            >
+              Accedi &rarr;
+            </span>
+          </Link>
         ))}
       </div>
 
