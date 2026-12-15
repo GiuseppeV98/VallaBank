@@ -8,12 +8,33 @@ import TransactionsPage from './pages/TransactionsPage'
 import TransfersPage from './pages/TransfersPage'
 import ProfilePage from './pages/ProfilePage'
 import NotFoundPage from './pages/NotFoundPage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
 
 import './App.css'
 
 function App() {
   return (
     <Routes>
+
+      {/* =====================================
+          PAGINE PUBBLICHE
+          ===================================== */}
+
+      <Route
+        path="/login"
+        element={<LoginPage />}
+      />
+
+      <Route
+        path="/register"
+        element={<RegisterPage />}
+      />
+
+      {/* =====================================
+          AREA BANCARIA
+          ===================================== */}
+
       <Route path="/" element={<MainLayout />}>
         <Route
           index

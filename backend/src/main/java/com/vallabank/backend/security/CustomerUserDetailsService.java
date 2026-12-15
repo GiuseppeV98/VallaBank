@@ -1,22 +1,28 @@
-
 package com.vallabank.backend.security;
 
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+
+import org.springframework.security.core.userdetails
+        .UserDetailsService;
+
+import org.springframework.security.core.userdetails
+        .UsernameNotFoundException;
 
 import org.springframework.stereotype.Service;
+
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
-public class CustomerUserDetailsService implements UserDetailsService {
+public class CustomerUserDetailsService
+        implements UserDetailsService {
 
-    private final CustomerCredentialsRepository credentialsRepository;
+    private final CustomerCredentialsRepository
+            credentialsRepository;
 
     public CustomerUserDetailsService(
-            CustomerCredentialsRepository credentialsRepository) {
+            CustomerCredentialsRepository credentialsRepository
+    ) {
 
         this.credentialsRepository = credentialsRepository;
     }
@@ -26,23 +32,27 @@ public class CustomerUserDetailsService implements UserDetailsService {
             throws UsernameNotFoundException {
 
         if (email == null || email.isBlank()) {
+
             throw new UsernameNotFoundException(
                     "Credenziali non trovate"
             );
         }
 
         CustomerCredentials credentials =
-                credentialsRepository.findByCustomer_Email(email)
+                credentialsRepository
+                        .findByCustomer_Email(email)
                         .orElseThrow(() ->
                                 new UsernameNotFoundException(
                                         "Credenziali non trovate"
                                 )
                         );
 
-        return User.withUsername(email)
-                .password(credentials.getPasswordHash())
-                .roles(credentials.getRole())
-                .disabled(!credentials.isEnabled())
-                .build();
+        return new CustomerPrincipal(
+                email,
+                credentials.getPasswordHash(),
+                credentials.getRole(),
+                credentials.isEnabled(),
+                credentials.getCredentialVersion()
+        );
     }
 }

@@ -35,24 +35,26 @@ public class SecurityMonitoringFilter extends OncePerRequestFilter {
     // =====================================================
 
     private static final Set<String> SENSITIVE_PATHS = Set.of(
-            "/api/onboarding/register",
-            "/api/onboarding/activate",
-            "/api/auth/password/forgot",
-            "/api/auth/password/reset",
-            "/api/auth/password/change",
-            "/api/me/accounts"
-    );
+        "/api/auth/login",
+        "/api/onboarding/register",
+        "/api/onboarding/activate",
+        "/api/auth/password/forgot",
+        "/api/auth/password/reset",
+        "/api/auth/password/change",
+        "/api/me/accounts"
+);
 
     // =====================================================
     // 2. ENDPOINT PUBBLICI
     // =====================================================
 
     private static final Set<String> PUBLIC_PATHS = Set.of(
-            "/api/onboarding/register",
-            "/api/onboarding/activate",
-            "/api/auth/password/forgot",
-            "/api/auth/password/reset"
-    );
+        "/api/auth/login",
+        "/api/onboarding/register",
+        "/api/onboarding/activate",
+        "/api/auth/password/forgot",
+        "/api/auth/password/reset"
+);
 
     // =====================================================
     // 3. ENDPOINT PER IL CICLO DI VITA DEI CONTI
@@ -141,7 +143,19 @@ public class SecurityMonitoringFilter extends OncePerRequestFilter {
 
         // Verifica se la richiesta riguarda le API.
         boolean api = path.startsWith("/api/");
+        // Richieste utilizzate dal frontend per inizializzare
+        // e verificare la sessione HTTP.
+        //
+        // Se è presente un header Authorization, la richiesta
+        // non beneficia di questa eccezione.
 
+        boolean sessionBootstrap =
+        "GET".equals(method)
+        && request.getHeader("Authorization") == null
+        && (
+                "/api/me".equals(path)
+                || "/api/auth/csrf".equals(path)
+        );
         // Verifica se è un endpoint pubblico.
         boolean publicEndpoint =
                 "POST".equals(method)
@@ -202,17 +216,18 @@ public class SecurityMonitoringFilter extends OncePerRequestFilter {
         // dallo stesso IP vengono temporaneamente bloccate.
 
         if (api
-                && !publicEndpoint
-                && isAtLimit(
-                        "AUTH:" + client,
-                        authFailuresMax
-                )) {
+        && !publicEndpoint
+        && !sessionBootstrap
+        && isAtLimit(
+                "AUTH:" + client,
+                authFailuresMax
+        )) {
 
-            reject(response);
+        reject(response);
 
-            audit("RATE_LIMIT", 429);
+        audit("RATE_LIMIT", 429);
 
-            return;
+        return;
         }
 
         // =================================================
@@ -232,21 +247,28 @@ public class SecurityMonitoringFilter extends OncePerRequestFilter {
             // Registriamo i fallimenti di autenticazione
             // per le API non pubbliche.
             if (api
-                    && status == 401
-                    && !publicEndpoint) {
+                && status == 401
+                && !publicEndpoint
+                && !sessionBootstrap) {
 
                 recordHit(
                         "AUTH:" + client,
                         authFailuresMax
                 );
-            }
+                }
 
             // Individuiamo il tipo di evento.
-            String eventType = eventType(
-                    path,
-                    method,
-                    status
-            );
+           // Una verifica anonima della sessione non costituisce
+// necessariamente un tentativo di autenticazione fallito.
+
+        String eventType =
+                sessionBootstrap && status == 401
+                ? null
+                : eventType(
+                        path,
+                        method,
+                        status
+                );
 
             // Registriamo l'evento nel database.
             if (eventType != null) {

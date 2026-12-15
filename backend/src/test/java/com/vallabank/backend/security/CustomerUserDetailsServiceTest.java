@@ -1,4 +1,3 @@
-
 package com.vallabank.backend.security;
 
 import org.junit.jupiter.api.Test;
@@ -12,12 +11,17 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CustomerUserDetailsServiceTest {
+
+    // =====================================================
+    // 1. DIPENDENZE SIMULATE
+    // =====================================================
 
     @Mock
     private CustomerCredentialsRepository credentialsRepository;
@@ -28,10 +32,16 @@ class CustomerUserDetailsServiceTest {
     @InjectMocks
     private CustomerUserDetailsService userDetailsService;
 
+    // =====================================================
+    // 2. CARICAMENTO CLIENTE ABILITATO
+    // =====================================================
+
     @Test
     void enabledCustomerCanBeLoaded() {
 
         String email = "cliente@example.com";
+
+        UUID credentialVersion = UUID.randomUUID();
 
         when(credentialsRepository.findByCustomer_Email(email))
                 .thenReturn(Optional.of(credentials));
@@ -44,6 +54,9 @@ class CustomerUserDetailsServiceTest {
 
         when(credentials.isEnabled())
                 .thenReturn(true);
+
+        when(credentials.getCredentialVersion())
+                .thenReturn(credentialVersion);
 
         UserDetails user =
                 userDetailsService.loadUserByUsername(email);
@@ -64,12 +77,30 @@ class CustomerUserDetailsServiceTest {
                 "{bcrypt}$2a$10$hash-simulato",
                 user.getPassword()
         );
+
+        // Verifica del nuovo tipo di principal.
+
+        CustomerPrincipal principal =
+                assertInstanceOf(CustomerPrincipal.class, user);
+
+        // Verifica della corretta versione delle credenziali.
+
+        assertEquals(
+                credentialVersion,
+                principal.getCredentialVersion()
+        );
     }
+
+    // =====================================================
+    // 3. CARICAMENTO CLIENTE DISABILITATO
+    // =====================================================
 
     @Test
     void disabledCustomerCannotAuthenticate() {
 
         String email = "disabilitato@example.com";
+
+        UUID credentialVersion = UUID.randomUUID();
 
         when(credentialsRepository.findByCustomer_Email(email))
                 .thenReturn(Optional.of(credentials));
@@ -83,11 +114,26 @@ class CustomerUserDetailsServiceTest {
         when(credentials.isEnabled())
                 .thenReturn(false);
 
+        when(credentials.getCredentialVersion())
+                .thenReturn(credentialVersion);
+
         UserDetails user =
                 userDetailsService.loadUserByUsername(email);
 
         assertFalse(user.isEnabled());
+
+        CustomerPrincipal principal =
+                assertInstanceOf(CustomerPrincipal.class, user);
+
+        assertEquals(
+                credentialVersion,
+                principal.getCredentialVersion()
+        );
     }
+
+    // =====================================================
+    // 4. CLIENTE INESISTENTE
+    // =====================================================
 
     @Test
     void unknownCustomerThrowsException() {
