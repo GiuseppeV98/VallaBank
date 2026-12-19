@@ -1,4 +1,9 @@
-import { Route, Routes } from 'react-router'
+import {
+  Route,
+  Routes,
+} from 'react-router'
+
+import ProtectedRoute from './auth/ProtectedRoute'
 
 import MainLayout from './layouts/MainLayout'
 
@@ -32,40 +37,47 @@ function App() {
       />
 
       {/* =====================================
-          AREA BANCARIA
+          PROTEZIONE DELL'AREA BANCARIA
           ===================================== */}
 
-      <Route path="/" element={<MainLayout />}>
-        <Route
-          index
-          element={<HomePage />}
-        />
+      <Route element={<ProtectedRoute />}>
 
-        <Route
-          path="accounts"
-          element={<AccountsPage />}
-        />
+        <Route path="/" element={<MainLayout />}>
 
-        <Route
-          path="transactions"
-          element={<TransactionsPage />}
-        />
+          <Route
+            index
+            element={<HomePage />}
+          />
 
-        <Route
-          path="transfers"
-          element={<TransfersPage />}
-        />
+          <Route
+            path="accounts"
+            element={<AccountsPage />}
+          />
 
-        <Route
-          path="profile"
-          element={<ProfilePage />}
-        />
+          <Route
+            path="transactions"
+            element={<TransactionsPage />}
+          />
 
-        <Route
-          path="*"
-          element={<NotFoundPage />}
-        />
+          <Route
+            path="transfers"
+            element={<TransfersPage />}
+          />
+
+          <Route
+            path="profile"
+            element={<ProfilePage />}
+          />
+
+          <Route
+            path="*"
+            element={<NotFoundPage />}
+          />
+
+        </Route>
+
       </Route>
+
     </Routes>
   )
 }

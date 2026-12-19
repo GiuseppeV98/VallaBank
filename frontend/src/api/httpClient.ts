@@ -1,5 +1,9 @@
 import { ApiError, getHttpErrorMessage } from './ApiError'
 
+import {
+  captureSessionUnauthorized,
+} from '../auth/sessionEvents'
+
 // =====================================================
 // 1. TIPO PER L'HEADER CSRF
 // =====================================================
@@ -56,7 +60,21 @@ function isAbortError(
 }
 
 // =====================================================
-// 4. METODO HTTP CENTRALIZZATO
+// 4. IDENTIFICAZIONE DELLE RICHIESTE BANCARIE
+// =====================================================
+
+function isProtectedBankingPath(
+  pathname: string,
+): boolean {
+  return (
+    pathname !== '/api/me' &&
+    !pathname.startsWith('/api/auth/') &&
+    !pathname.startsWith('/api/onboarding/')
+  )
+}
+
+// =====================================================
+// 5. METODO HTTP CENTRALIZZATO
 // =====================================================
 
 async function apiRequest(
@@ -65,6 +83,11 @@ async function apiRequest(
   signal?: AbortSignal,
 ): Promise<Response> {
   const url = validateApiPath(path)
+
+  const notifyUnauthorized =
+    isProtectedBankingPath(url.pathname)
+      ? captureSessionUnauthorized()
+      : null
 
   let response: Response
 
@@ -92,6 +115,16 @@ async function apiRequest(
   }
 
   if (!response.ok) {
+    // Notifica una possibile sessione scaduta
+    // soltanto per le richieste bancarie protette.
+
+    if (
+      response.status === 401 &&
+      signal?.aborted !== true
+    ) {
+      notifyUnauthorized?.()
+    }
+
     throw new ApiError(
       'HTTP',
       getHttpErrorMessage(response.status),
@@ -103,7 +136,7 @@ async function apiRequest(
 }
 
 // =====================================================
-// 5. RICHIESTE HTTP GET
+// 6. RICHIESTE HTTP GET
 // =====================================================
 
 export async function apiGet(
@@ -124,7 +157,7 @@ export async function apiGet(
 }
 
 // =====================================================
-// 6. RICHIESTE HTTP GET CON RISPOSTA JSON
+// 7. RICHIESTE HTTP GET CON RISPOSTA JSON
 // =====================================================
 
 export async function apiGetJson(
@@ -170,7 +203,7 @@ export async function apiGetJson(
 }
 
 // =====================================================
-// 7. COSTRUZIONE DEGLI HEADER PER LE RICHIESTE POST
+// 8. COSTRUZIONE DEGLI HEADER PER LE RICHIESTE POST
 // =====================================================
 
 function createFormHeaders(
@@ -209,7 +242,7 @@ function createFormHeaders(
 }
 
 // =====================================================
-// 8. RICHIESTE HTTP POST FORM-URLENCODED
+// 9. RICHIESTE HTTP POST FORM-URLENCODED
 // =====================================================
 
 export async function apiPostForm(
@@ -232,8 +265,9 @@ export async function apiPostForm(
     signal,
   )
 }
+
 // =====================================================
-// 9. RICHIESTE JSON PER L'ONBOARDING
+// 10. RICHIESTE JSON PER L'ONBOARDING
 // =====================================================
 
 export async function apiPostOnboarding(

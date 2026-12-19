@@ -8,6 +8,7 @@ import type { SubmitEvent } from 'react'
 
 import {
   Link,
+  useLocation,
   useNavigate,
 } from 'react-router'
 
@@ -45,11 +46,42 @@ function getLoginErrorMessage(error: unknown): string {
 }
 
 // =====================================================
-// 2. COMPONENTE LOGIN
+// 2. VALIDAZIONE DELLA DESTINAZIONE DOPO IL LOGIN
+// =====================================================
+
+function getReturnPath(value: unknown): string {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('returnTo' in value)
+  ) {
+    return '/'
+  }
+
+  switch (value.returnTo) {
+    case '/':
+    case '/accounts':
+    case '/transactions':
+    case '/transfers':
+    case '/profile':
+      return value.returnTo
+
+    default:
+      return '/'
+  }
+}
+
+// =====================================================
+// 3. COMPONENTE LOGIN
 // =====================================================
 
 function LoginPage() {
   const navigate = useNavigate()
+
+  const location = useLocation()
+
+  const returnPath =
+    getReturnPath(location.state)
 
   const {
     state,
@@ -73,7 +105,7 @@ function LoginPage() {
     isSubmitting
 
   // ===================================================
-  // 3. CLEANUP DELLE RICHIESTE
+  // 4. CLEANUP DELLE RICHIESTE
   // ===================================================
 
   useEffect(() => {
@@ -84,7 +116,7 @@ function LoginPage() {
   }, [])
 
   // ===================================================
-  // 4. NUOVA VERIFICA DELLA SESSIONE
+  // 5. NUOVA VERIFICA DELLA SESSIONE
   // ===================================================
 
   function handleRetry(): void {
@@ -96,7 +128,7 @@ function LoginPage() {
   }
 
   // ===================================================
-  // 5. INVIO DEL FORM
+  // 6. INVIO DEL FORM
   // ===================================================
 
   async function handleSubmit(
@@ -163,11 +195,10 @@ function LoginPage() {
         return
       }
 
-      // 3. Accesso alla dashboard soltanto
-      //    dopo la verifica dell'identità.
+      // 3. Accesso alla pagina richiesta.
 
       if (result.status === 'authenticated') {
-        void navigate('/', {
+        void navigate(returnPath, {
           replace: true,
         })
 
@@ -202,7 +233,7 @@ function LoginPage() {
   }
 
   // ===================================================
-  // 6. INTERFACCIA GRAFICA
+  // 7. INTERFACCIA GRAFICA
   // ===================================================
 
   return (
@@ -258,10 +289,10 @@ function LoginPage() {
               <div className="registration-navigation">
                 <Link
                   className="primary-link"
-                  to="/"
+                  to={returnPath}
                   replace
                 >
-                  Vai alla dashboard
+                  Vai all&apos;area personale
                 </Link>
               </div>
             </>

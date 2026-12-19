@@ -12,9 +12,14 @@ import { ApiError } from '../api/ApiError'
 
 import {
   getCurrentCustomer,
+  logout,
 } from '../api/authApi'
 
 import { AuthContext } from './AuthContext'
+
+import {
+  subscribeToSessionUnauthorized,
+} from './sessionEvents'
 
 import type {
   AuthState,
@@ -31,7 +36,16 @@ interface AuthProviderProps {
 }
 
 // =====================================================
-// 2. VERIFICA DELLA SESSIONE PRESSO SPRING
+// 2. OPERAZIONE DI AUTENTICAZIONE IN CORSO
+// =====================================================
+
+interface AuthOperation {
+  kind: 'refresh' | 'logout'
+  controller: AbortController
+}
+
+// =====================================================
+// 3. VERIFICA DELLA SESSIONE PRESSO SPRING
 // =====================================================
 
 async function resolveSession(
@@ -72,7 +86,7 @@ async function resolveSession(
 }
 
 // =====================================================
-// 3. COMPONENTE PROVIDER
+// 4. COMPONENTE PROVIDER
 // =====================================================
 
 export function AuthProvider({
@@ -83,38 +97,52 @@ export function AuthProvider({
       status: 'checking',
     })
 
-  const activeRequest =
-    useRef<AbortController | null>(null)
+  const activeOperation =
+    useRef<AuthOperation | null>(null)
 
   // ===================================================
-  // 4. AGGIORNAMENTO DELLA SESSIONE
+  // 5. AGGIORNAMENTO ESPLICITO DELLA SESSIONE
   // ===================================================
 
   const refreshSession = useCallback(
     async (): Promise<SessionResult> => {
-      // Annulla eventuali verifiche precedenti.
+      // Una verifica non deve interrompere un logout.
 
-      activeRequest.current?.abort()
+      if (
+        activeOperation.current?.kind === 'logout'
+      ) {
+        throw new DOMException(
+          'Logout in corso.',
+          'AbortError',
+        )
+      }
 
-      const controller = new AbortController()
+      // Annullamento delle verifiche precedenti.
 
-      activeRequest.current = controller
+      activeOperation.current?.controller.abort()
+
+      const operation: AuthOperation = {
+        kind: 'refresh',
+        controller: new AbortController(),
+      }
+
+      activeOperation.current = operation
+
+      const signal = operation.controller.signal
 
       setState({
         status: 'checking',
       })
 
       try {
-        const result = await resolveSession(
-          controller.signal,
-        )
+        const result = await resolveSession(signal)
 
-        // Una risposta superata da una nuova richiesta
-        // non deve modificare lo stato corrente.
+        // Impedisce alle risposte superate o annullate
+        // di modificare lo stato corrente.
 
         if (
-          controller.signal.aborted ||
-          activeRequest.current !== controller
+          signal.aborted ||
+          activeOperation.current !== operation
         ) {
           throw new DOMException(
             'Verifica della sessione annullata.',
@@ -126,8 +154,8 @@ export function AuthProvider({
 
         return result
       } finally {
-        if (activeRequest.current === controller) {
-          activeRequest.current = null
+        if (activeOperation.current === operation) {
+          activeOperation.current = null
         }
       }
     },
@@ -135,35 +163,150 @@ export function AuthProvider({
   )
 
   // ===================================================
-  // 5. VERIFICA INIZIALE DELLA SESSIONE
+  // 6. LOGOUT DEL CLIENTE
+  // ===================================================
+
+  const signOut = useCallback(
+    async (): Promise<void> => {
+      if (
+        activeOperation.current?.kind === 'logout'
+      ) {
+        return
+      }
+
+      activeOperation.current?.controller.abort()
+
+      const operation: AuthOperation = {
+        kind: 'logout',
+        controller: new AbortController(),
+      }
+
+      activeOperation.current = operation
+
+      const signal = operation.controller.signal
+
+      setState({
+        status: 'checking',
+      })
+
+      try {
+        await logout(signal)
+
+        if (
+          signal.aborted ||
+          activeOperation.current !== operation
+        ) {
+          return
+        }
+
+        setState({
+          status: 'anonymous',
+        })
+      } catch {
+        if (
+          signal.aborted ||
+          activeOperation.current !== operation
+        ) {
+          return
+        }
+
+        setState({
+          status: 'error',
+
+          message:
+            'Non è stato possibile confermare il logout. ' +
+            'Verifica nuovamente lo stato della sessione.',
+        })
+      } finally {
+        if (activeOperation.current === operation) {
+          activeOperation.current = null
+        }
+      }
+    },
+    [],
+  )
+
+  // ===================================================
+  // 7. VERIFICA INIZIALE DELLA SESSIONE
   // ===================================================
 
   useEffect(() => {
-    void refreshSession().catch(() => {
-      // Le verifiche annullate non devono modificare
-      // lo stato dell'applicazione.
-    })
+    const operation: AuthOperation = {
+      kind: 'refresh',
+      controller: new AbortController(),
+    }
+
+    activeOperation.current = operation
+
+    const signal = operation.controller.signal
+
+    // Lo stato iniziale è già checking.
+    // Aggiorniamo React soltanto dopo la risposta HTTP.
+
+    void resolveSession(signal)
+      .then((result) => {
+        if (
+          !signal.aborted &&
+          activeOperation.current === operation
+        ) {
+          setState(result)
+        }
+      })
+      .catch(() => {
+        // Le verifiche annullate non devono modificare
+        // lo stato dell'applicazione.
+      })
+      .finally(() => {
+        if (activeOperation.current === operation) {
+          activeOperation.current = null
+        }
+      })
 
     return () => {
-      activeRequest.current?.abort()
-      activeRequest.current = null
+      activeOperation.current?.controller.abort()
+      activeOperation.current = null
     }
-  }, [refreshSession])
+  }, [])
 
   // ===================================================
-  // 6. VALORE CONDIVISO DAL CONTESTO
+  // 8. RILEVAMENTO DELLE SESSIONI NON PIÙ VALIDE
+  // ===================================================
+
+  useEffect(() => {
+    if (state.status !== 'authenticated') {
+      return
+    }
+
+    const unsubscribe =
+      subscribeToSessionUnauthorized(() => {
+        if (activeOperation.current !== null) {
+          return
+        }
+
+        void refreshSession().catch(() => {
+          // Una verifica annullata non deve modificare
+          // lo stato dell'applicazione.
+        })
+      })
+
+    return unsubscribe
+  }, [state, refreshSession])
+
+  // ===================================================
+  // 9. VALORE CONDIVISO DAL CONTESTO
   // ===================================================
 
   const value = useMemo<AuthContextValue>(
     () => ({
       state,
       refreshSession,
+      signOut,
     }),
-    [state, refreshSession],
+    [state, refreshSession, signOut],
   )
 
   // ===================================================
-  // 7. DISTRIBUZIONE DEL CONTESTO
+  // 10. DISTRIBUZIONE DEL CONTESTO
   // ===================================================
 
   return (

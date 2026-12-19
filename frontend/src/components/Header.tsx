@@ -1,3 +1,4 @@
+import HeaderSessionControls from './HeaderSessionControls'
 import { Link } from 'react-router'
 
 function Header() {
@@ -11,6 +12,7 @@ function Header() {
         <span className="brand-subtitle">
           Digital Banking
         </span>
+        <HeaderSessionControls />
       </div>
     </header>
   )

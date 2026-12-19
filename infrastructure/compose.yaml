@@ -25,6 +25,42 @@ services:
       timeout: 5s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    container_name: vallabank-mailpit
+
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  postgres-test:
+    image: postgres:18.4
+    container_name: vallabank-postgres-test
+
+    profiles:
+      - test
+
+    environment:
+      POSTGRES_DB: vallabank_test
+      POSTGRES_USER: vallabank_test_app
+      POSTGRES_PASSWORD: ${VALLABANK_TEST_DB_PASSWORD:-}
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    tmpfs:
+      - /var/lib/postgresql
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U vallabank_test_app -d vallabank_test"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
 volumes:
 
   vallabank-postgres-data:

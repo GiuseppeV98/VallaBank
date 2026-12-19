@@ -40,6 +40,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.test.context.transaction.TestTransaction;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -668,14 +670,26 @@ class CustomerSessionLoginIntegrationTest {
     // 17. REVOCA DELLE SESSIONI DOPO CAMBIO PASSWORD
     // =====================================================
 
-    @Test
-    void passwordChangeRevokesExistingSessions()
+@Test
+void passwordChangeRevokesExistingSessions()
             throws Exception {
-
+        assertEquals(
+        "vallabank_test",
+        jdbcTemplate.queryForObject(
+                "SELECT current_database()",
+                String.class
+                )
+        );
         String email = createCustomer(true);
 
         String otherEmail = createCustomer(true);
+        // Conferma realmente la creazione dei clienti.
+        TestTransaction.flagForCommit();
+        TestTransaction.end();
 
+        // Le successive richieste HTTP devono operare
+        // al di fuori della transazione gestita dal test.
+        assertFalse(TestTransaction.isActive());
         String newPassword =
                 "DemoSessionChanged456!";
 

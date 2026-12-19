@@ -1,0 +1,112 @@
+/* ========================================
+   1. CONTROLLI DELLA SESSIONE
+   ======================================== */
+
+.header-session {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  gap: 20px;
+  min-width: 0;
+}
+
+/* ========================================
+   2. IDENTITÀ DEL CLIENTE
+   ======================================== */
+
+.header-customer {
+  min-width: 0;
+  text-align: right;
+}
+
+.header-customer-name {
+  color: #ffffff;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+}
+
+.header-customer-subtitle {
+  margin-top: 2px;
+
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+/* ========================================
+   3. PULSANTE LOGOUT
+   ======================================== */
+
+.header-logout-button {
+  flex-shrink: 0;
+
+  min-height: 40px;
+  padding: 10px 20px;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+
+  background-color: transparent;
+  color: #ffffff;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.header-logout-button:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
+}
+
+.header-logout-button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* ========================================
+   4. RESPONSIVE DESIGN
+   ======================================== */
+
+@media (max-width: 600px) {
+  .header-session {
+    gap: 10px;
+  }
+
+  .header-customer-name {
+    font-size: 13px;
+  }
+
+  .header-customer-subtitle {
+    font-size: 11px;
+  }
+
+  .header-logout-button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 360px) {
+  .header-session {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+}
+
+/* ========================================
+   5. ACCESSIBILITÀ
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .header-logout-button {
+    transition: none;
+  }
+}

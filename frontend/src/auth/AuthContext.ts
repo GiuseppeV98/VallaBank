@@ -44,6 +44,8 @@ export interface AuthContextValue {
   state: AuthState
 
   refreshSession: () => Promise<SessionResult>
+
+  signOut: () => Promise<void>
 }
 
 // =====================================================

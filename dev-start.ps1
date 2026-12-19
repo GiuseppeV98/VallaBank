@@ -53,49 +53,23 @@ Write-Host "Utente DB: $env:POSTGRES_USER"
 Write-Host "Variabili caricate."
 
 # --------------------------------------------------
-# 3. Avvio PostgreSQL
+# 3. Avvio infrastruttura di sviluppo
 # --------------------------------------------------
 
-Write-Host "[3/4] Avvio PostgreSQL..."
+Write-Host "[3/4] Avvio infrastruttura di sviluppo..."
+Write-Host "Servizi: PostgreSQL e Mailpit"
 
 docker compose `
     --env-file $envFile `
     -f $composeFile `
-    up -d
+    up -d --wait --wait-timeout 60 postgres mailpit
 
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "Errore durante l'avvio di PostgreSQL."
+    Write-Host "Errore durante l'avvio dell'infrastruttura."
     exit 1
 }
 
-Write-Host "Attendo che PostgreSQL sia pronto..."
-
-$databaseReady = $false
-
-for ($i = 1; $i -le 30; $i++) {
-
-    docker compose `
-        --env-file $envFile `
-        -f $composeFile `
-        exec -T postgres `
-        pg_isready `
-        -U $env:POSTGRES_USER `
-        -d $env:POSTGRES_DB *> $null
-
-    if ($LASTEXITCODE -eq 0) {
-        $databaseReady = $true
-        break
-    }
-
-    Start-Sleep -Seconds 1
-}
-
-if (-not $databaseReady) {
-    Write-Host "PostgreSQL non è diventato disponibile."
-    exit 1
-}
-
-Write-Host "PostgreSQL pronto."
+Write-Host "PostgreSQL e Mailpit disponibili."
 
 # --------------------------------------------------
 # 4. Avvio Spring Boot
@@ -104,6 +78,7 @@ Write-Host "PostgreSQL pronto."
 Write-Host "[4/4] Avvio Spring Boot..."
 Write-Host ""
 Write-Host "Backend: http://localhost:8080"
+Write-Host "Mailpit: http://localhost:8025"
 Write-Host "Premi Ctrl+C per fermare Spring Boot."
 Write-Host ""
 
@@ -111,6 +86,10 @@ Push-Location $backend
 
 try {
     mvn spring-boot:run
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Avvio Spring Boot terminato con un errore."
+    }
 }
 finally {
     Pop-Location

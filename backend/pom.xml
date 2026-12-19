@@ -92,12 +92,55 @@
         </dependency>
     </dependencies>
 	<build>
-		<plugins>
-			<plugin>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-maven-plugin</artifactId>
-			</plugin>
-		</plugins>
-	</build>
+    <plugins>
+
+        <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+        </plugin>
+
+        <!-- Ambiente isolato per i test automatizzati -->
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+
+            <configuration>
+
+                <systemPropertyVariables>
+
+                    <spring.datasource.url>
+                        jdbc:postgresql://127.0.0.1:5433/vallabank_test
+                    </spring.datasource.url>
+
+                    <spring.datasource.username>
+                        vallabank_test_app
+                    </spring.datasource.username>
+
+                    <spring.test.mockmvc.print>
+                        NONE
+                    </spring.test.mockmvc.print>
+
+                    <spring.mail.host>127.0.0.1</spring.mail.host>
+                    <spring.mail.port>1025</spring.mail.port>
+
+                    <spring.mail.properties.mail.smtp.auth>
+                        false
+                    </spring.mail.properties.mail.smtp.auth>
+
+                    <spring.mail.properties.mail.smtp.starttls.enable>
+                        false
+                    </spring.mail.properties.mail.smtp.starttls.enable>
+
+                </systemPropertyVariables>
+
+                <environmentVariables>
+                    <SPRING_DATASOURCE_PASSWORD>${env.VALLABANK_TEST_DB_PASSWORD}</SPRING_DATASOURCE_PASSWORD>
+                </environmentVariables>
+
+            </configuration>
+        </plugin>
+
+    </plugins>
+</build>
 
 </project>
