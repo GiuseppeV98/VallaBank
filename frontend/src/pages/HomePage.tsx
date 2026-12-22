@@ -1,7 +1,30 @@
+
 import { Link } from 'react-router'
+
+import { useAuth } from '../auth/AuthContext'
+
+import {
+  useCustomerAccounts,
+} from '../hooks/useCustomerAccounts'
 
 import CustomerSummaryPanel
   from '../components/CustomerSummaryPanel'
+
+import CustomerAccountsPanel
+  from '../components/CustomerAccountsPanel'
+
+import CustomerTransactionsPanel
+  from '../components/CustomerTransactionsPanel'
+
+import type {
+  CustomerProfileResponse,
+} from '../types/customer'
+
+import './Dashboard.css'
+
+// =====================================================
+// 1. COLLEGAMENTI ALLE FUNZIONALITÀ BANCARIE
+// =====================================================
 
 interface HomeFeature {
   title: string
@@ -11,68 +34,131 @@ interface HomeFeature {
 
 const features: HomeFeature[] = [
   {
-    title: 'Conti bancari',
-    description: 'Consulta e gestisci i tuoi conti.',
+    title: 'I miei conti',
+    description: 'Consulta i tuoi conti bancari.',
     path: '/accounts',
   },
   {
     title: 'Bonifici',
-    description: 'Trasferisci denaro tra conti.',
+    description: 'Accedi alla sezione bonifici.',
     path: '/transfers',
   },
   {
     title: 'Movimenti',
-    description: 'Consulta lo storico delle operazioni.',
+    description: 'Consulta le tue operazioni.',
     path: '/transactions',
   },
   {
-    title: 'Sicurezza',
-    description: 'Gestisci la sicurezza del tuo profilo.',
+    title: 'Il mio profilo',
+    description: 'Gestisci la tua area personale.',
     path: '/profile',
   },
 ]
 
-function HomePage() {
+// =====================================================
+// 2. PROPRIETÀ DELLA DASHBOARD AUTENTICATA
+// =====================================================
+
+interface DashboardContentProps {
+  customer: CustomerProfileResponse
+}
+
+// =====================================================
+// 3. CONTENUTO DELLA DASHBOARD
+// =====================================================
+
+function DashboardContent({
+  customer,
+}: DashboardContentProps) {
+  const accounts =
+    useCustomerAccounts(customer.id)
+
   return (
-    <section className="welcome-card">
-      <span className="eyebrow">
-        La tua banca digitale
-      </span>
+    <section
+      className="dashboard"
+      aria-labelledby="dashboard-title"
+    >
+      <header className="dashboard-heading">
+        <span className="eyebrow">
+          La tua banca digitale
+        </span>
 
-      <h1>Benvenuto in VallaBank</h1>
+        <h1 id="dashboard-title">
+          Bentornato, {customer.firstName}
+        </h1>
 
-      <p className="welcome-description">
-        Gestisci i tuoi conti, consulta i movimenti ed effettua
-        operazioni bancarie in un unico spazio.
-      </p>
+        <p>
+          Ecco la panoramica della tua
+          situazione bancaria.
+        </p>
+      </header>
 
       <CustomerSummaryPanel />
 
-      <div className="features-grid">
-        {features.map((feature) => (
-          <Link
-            key={feature.path}
-            to={feature.path}
-            className="feature-card feature-link"
-          >
-            <h2>{feature.title}</h2>
+      <section
+        className="dashboard-actions"
+        aria-labelledby="dashboard-actions-title"
+      >
+        <h2 id="dashboard-actions-title">
+          Operazioni rapide
+        </h2>
 
-            <p>{feature.description}</p>
-
-            <span
-              className="feature-action"
-              aria-hidden="true"
+        <div className="dashboard-actions-grid">
+          {features.map((feature) => (
+            <Link
+              key={feature.path}
+              to={feature.path}
+              className="dashboard-action"
             >
-              Accedi &rarr;
-            </span>
-          </Link>
-        ))}
+              <div className="dashboard-action-heading">
+                <h3>{feature.title}</h3>
+
+                <span aria-hidden="true">
+                  &rarr;
+                </span>
+              </div>
+
+              <p>{feature.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <div className="dashboard-panels">
+        <CustomerAccountsPanel
+          state={accounts.state}
+          onReload={accounts.reload}
+        />
+
+        <CustomerTransactionsPanel
+          accountsState={accounts.state}
+        />
       </div>
 
-      <p className="demo-notice">
-        Progetto dimostrativo — Nessuna operazione bancaria reale.
+      <p className="dashboard-notice">
+        Progetto dimostrativo —
+        Nessuna operazione bancaria reale.
       </p>
     </section>
+  )
+}
+
+// =====================================================
+// 4. HOMEPAGE PROTETTA
+// =====================================================
+
+function HomePage() {
+  const { state } = useAuth()
+
+  if (state.status !== 'authenticated') {
+    return null
+  }
+
+  return (
+    <DashboardContent
+      key={state.customer.id}
+      customer={state.customer}
+    />
   )
 }
 

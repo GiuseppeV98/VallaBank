@@ -1,11 +1,11 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
-
 import type { ReactNode } from 'react'
 
 import { ApiError } from '../api/ApiError'
@@ -105,8 +105,9 @@ export function AuthProvider({
   // ===================================================
 
   const refreshSession = useCallback(
-    async (): Promise<SessionResult> => {
-      // Una verifica non deve interrompere un logout.
+  async (
+    reason: 'manual' | 'unauthorized' = 'manual',
+  ): Promise<SessionResult> => {    // Una verifica non deve interrompere un logout.
 
       if (
         activeOperation.current?.kind === 'logout'
@@ -150,9 +151,25 @@ export function AuthProvider({
           )
         }
 
-        setState(result)
+        if (
+  reason === 'unauthorized' &&
+  result.status === 'authenticated'
+) {
+  const inconsistentSession: SessionResult = {
+    status: 'error',
+    message:
+      'Una richiesta bancaria non è stata autorizzata. ' +
+      'Verifica nuovamente lo stato della sessione.',
+  }
 
-        return result
+  setState(inconsistentSession)
+
+  return inconsistentSession
+}
+
+setState(result)
+
+return result
       } finally {
         if (activeOperation.current === operation) {
           activeOperation.current = null
@@ -268,14 +285,18 @@ export function AuthProvider({
     }
   }, [])
 
-  // ===================================================
+    // ===================================================
   // 8. RILEVAMENTO DELLE SESSIONI NON PIÙ VALIDE
   // ===================================================
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (state.status !== 'authenticated') {
       return
     }
+
+    // Il listener deve essere disponibile prima degli
+    // useEffect dei componenti bancari che avviano
+    // automaticamente richieste HTTP.
 
     const unsubscribe =
       subscribeToSessionUnauthorized(() => {
@@ -283,7 +304,7 @@ export function AuthProvider({
           return
         }
 
-        void refreshSession().catch(() => {
+        void refreshSession('unauthorized').catch(() => {
           // Una verifica annullata non deve modificare
           // lo stato dell'applicazione.
         })
@@ -291,7 +312,7 @@ export function AuthProvider({
 
     return unsubscribe
   }, [state, refreshSession])
-
+  
   // ===================================================
   // 9. VALORE CONDIVISO DAL CONTESTO
   // ===================================================

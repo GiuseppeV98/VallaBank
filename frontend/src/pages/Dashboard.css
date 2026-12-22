@@ -1,0 +1,652 @@
+
+/* =====================================================
+   1. STRUTTURA GENERALE DELLA DASHBOARD
+   ===================================================== */
+
+.dashboard {
+  --dashboard-shadow:
+    0 4px 20px rgba(16, 36, 59, 0.045);
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* =====================================================
+   2. INTESTAZIONE
+   ===================================================== */
+
+.dashboard-heading {
+  padding: 8px 0;
+}
+
+.dashboard-heading h1 {
+  margin: 8px 0 12px;
+
+  color: var(--color-primary);
+
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 750;
+  line-height: 1.2;
+
+  overflow-wrap: anywhere;
+}
+
+.dashboard-heading p {
+  color: var(--color-muted);
+
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+
+/* =====================================================
+   3. STRUTTURA COMUNE DEI PANNELLI
+   ===================================================== */
+
+.dashboard .summary-panel {
+  min-width: 0;
+  margin: 0;
+  padding: 24px;
+
+  background: var(--color-surface);
+
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+
+  box-shadow: var(--dashboard-shadow);
+}
+
+.dashboard .summary-panel h2 {
+  margin: 0 0 20px;
+
+  color: var(--color-primary);
+
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dashboard .summary-description {
+  color: var(--color-muted);
+
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.dashboard .summary-feedback {
+  min-width: 0;
+}
+
+.dashboard .summary-metrics {
+  display: grid;
+  grid-template-columns: repeat(
+    2,
+    minmax(0, 1fr)
+  );
+
+  gap: 14px;
+}
+
+.dashboard .summary-metric {
+  min-width: 0;
+  padding: 20px;
+
+  background: #f8fafc;
+
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.dashboard .summary-metric h3 {
+  margin: 0 0 8px;
+
+  color: var(--color-primary);
+
+  font-size: 16px;
+  font-weight: 650;
+
+  overflow-wrap: anywhere;
+}
+
+.dashboard .summary-metric p {
+  color: var(--color-muted);
+
+  font-size: 13px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+.dashboard .summary-metric strong {
+  display: block;
+
+  margin: 8px 0;
+
+  color: var(--color-primary);
+
+  font-size: 26px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+.dashboard .summary-feedback > .summary-description {
+  margin-top: 12px;
+}
+
+
+/* =====================================================
+   4. SALDO COMPLESSIVO
+   ===================================================== */
+
+.dashboard .dashboard-balance-card {
+  grid-column: 1 / -1;
+  order: -1;
+
+  padding: 28px;
+
+  color: #ffffff;
+
+  background: linear-gradient(
+    135deg,
+    #10243b,
+    #1d426b
+  );
+
+  border: 0;
+  border-radius: 14px;
+
+  box-shadow:
+    0 6px 16px rgba(16, 36, 59, 0.12);
+}
+
+.dashboard .dashboard-balance-card p {
+  color: #dce8f5;
+}
+
+.dashboard .dashboard-balance-card strong {
+  margin: 12px 0;
+
+  color: #ffffff;
+
+  font-size: clamp(24px, 4vw, 38px);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+
+/* =====================================================
+   5. OPERAZIONI RAPIDE
+   ===================================================== */
+
+.dashboard-actions h2 {
+  margin: 0 0 14px;
+
+  color: var(--color-primary);
+
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dashboard-actions-grid {
+  display: grid;
+
+  grid-template-columns: repeat(
+    4,
+    minmax(0, 1fr)
+  );
+
+  gap: 14px;
+}
+
+.dashboard-action {
+  display: block;
+
+  min-width: 0;
+  padding: 18px;
+
+  color: var(--color-primary);
+  background: var(--color-surface);
+
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+
+  box-shadow: var(--dashboard-shadow);
+
+  text-decoration: none;
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.dashboard-action-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 8px;
+}
+
+.dashboard-action-heading h3 {
+  margin: 0;
+
+  font-size: 15px;
+  font-weight: 700;
+
+  overflow-wrap: anywhere;
+}
+
+.dashboard-action-heading span {
+  color: var(--color-accent);
+
+  font-size: 20px;
+  line-height: 1;
+}
+
+.dashboard-action p {
+  margin-top: 10px;
+
+  color: var(--color-muted);
+
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dashboard-action:hover {
+  background: #f5f9ff;
+  border-color: var(--color-accent);
+
+  transform: translateY(-2px);
+}
+
+
+/* =====================================================
+   6. DISPOSIZIONE CONTI E MOVIMENTI
+   ===================================================== */
+
+.dashboard-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+
+  gap: 24px;
+
+  min-width: 0;
+}
+
+
+/* =====================================================
+   7. SCHEDE DEI CONTI BANCARI
+   ===================================================== */
+
+.dashboard .dashboard-accounts-panel
+.summary-metrics {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dashboard .dashboard-account-card {
+  position: relative;
+
+  padding: 20px;
+
+  background: linear-gradient(
+    135deg,
+    #f8fafc,
+    #edf4fb
+  );
+
+  border-color: #dce5ef;
+}
+
+.dashboard .dashboard-account-card strong {
+  margin: 14px 0 8px;
+
+  font-size: clamp(22px, 3vw, 30px);
+}
+
+.dashboard .summary-metric .account-status {
+  display: inline-flex;
+  align-items: center;
+
+  width: fit-content;
+  max-width: 100%;
+
+  margin-top: 12px;
+  padding: 4px 10px;
+
+  border-radius: 20px;
+
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.dashboard .summary-metric .account-status-active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.dashboard .summary-metric .account-status-blocked {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.dashboard .summary-metric .account-status-closed {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+/* =====================================================
+   8. ELENCO DEI MOVIMENTI RECENTI
+   ===================================================== */
+
+.dashboard .dashboard-transactions-panel
+.summary-metrics {
+  grid-template-columns: minmax(0, 1fr);
+
+  gap: 0;
+}
+
+.dashboard .dashboard-transaction-card {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 0.85fr);
+
+  grid-template-areas:
+    "title amount"
+    "account amount"
+    "date direction";
+
+  align-items: center;
+
+  column-gap: 12px;
+  row-gap: 4px;
+
+  padding: 16px 0;
+
+  background: transparent;
+
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+}
+
+.dashboard .dashboard-transaction-card:last-child {
+  border-bottom: 0;
+}
+
+.dashboard .dashboard-transaction-card h3 {
+  grid-area: title;
+
+  margin: 0;
+
+  font-size: 15px;
+}
+
+.dashboard .dashboard-transaction-card
+p:nth-of-type(1) {
+  grid-area: account;
+}
+
+.dashboard .dashboard-transaction-card strong {
+  grid-area: amount;
+
+  margin: 0;
+
+  font-size: 19px;
+  text-align: right;
+}
+
+.dashboard .dashboard-transaction-card
+p:nth-of-type(2) {
+  grid-area: direction;
+
+  text-align: right;
+}
+
+.dashboard .dashboard-transaction-card
+p:nth-of-type(3) {
+  grid-area: date;
+
+  font-size: 12px;
+}
+
+.dashboard .transaction-incoming strong {
+  color: #15803d;
+}
+
+.dashboard .transaction-outgoing strong {
+  color: var(--color-primary);
+}
+
+
+/* =====================================================
+   9. PULSANTI
+   ===================================================== */
+
+.dashboard .summary-button {
+  margin-top: 20px;
+  padding: 10px 18px;
+
+  min-height: 42px;
+
+  background: #10243b;
+  color: #ffffff;
+
+  border: 0;
+  border-radius: 8px;
+
+  font-size: 13px;
+  font-weight: 650;
+
+  cursor: pointer;
+
+  transition: background-color 0.2s ease;
+}
+
+.dashboard .summary-button:not(:disabled):hover {
+  background: #1d426b;
+}
+
+.dashboard .summary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dashboard .summary-button:focus-visible,
+.dashboard-action:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+
+/* =====================================================
+   10. MESSAGGI DI ERRORE
+   ===================================================== */
+
+.dashboard .summary-error {
+  padding: 16px;
+
+  background: #fef2f2;
+  color: #991b1b;
+
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* =====================================================
+   11. NOTA DIMOSTRATIVA
+   ===================================================== */
+
+.dashboard-notice {
+  padding: 4px 0;
+
+  color: var(--color-muted);
+
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+
+/* =====================================================
+   12. DESKTOP
+   ===================================================== */
+
+@media (min-width: 1200px) {
+  .dashboard-panels {
+    grid-template-columns:
+      minmax(0, 0.9fr)
+      minmax(0, 1.1fr);
+  }
+}
+
+
+/* =====================================================
+   13. TABLET
+   ===================================================== */
+
+@media (max-width: 1100px) {
+  .dashboard-actions-grid {
+    grid-template-columns: repeat(
+      2,
+      minmax(0, 1fr)
+    );
+  }
+}
+
+
+/* =====================================================
+   14. MOBILE
+   ===================================================== */
+
+@media (max-width: 600px) {
+  .dashboard {
+    gap: 18px;
+  }
+
+  .dashboard-heading {
+    padding: 4px 0;
+  }
+
+  .dashboard .summary-panel {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .dashboard .summary-panel h2,
+  .dashboard-actions h2 {
+    font-size: 18px;
+  }
+
+  .dashboard .summary-metric {
+    padding: 14px;
+  }
+
+  .dashboard .summary-metric strong {
+    font-size: 23px;
+  }
+
+  .dashboard .dashboard-balance-card {
+    padding: 20px;
+  }
+
+  .dashboard .dashboard-balance-card strong {
+    font-size: clamp(24px, 7vw, 32px);
+  }
+
+  .dashboard-actions-grid {
+    gap: 10px;
+  }
+
+  .dashboard-action {
+    padding: 14px;
+  }
+
+  .dashboard-action-heading h3 {
+    font-size: 14px;
+  }
+
+  .dashboard-action p {
+    font-size: 12px;
+  }
+
+  .dashboard-panels {
+    gap: 18px;
+  }
+
+  .dashboard .dashboard-transaction-card {
+    padding: 14px 0;
+  }
+
+  .dashboard .dashboard-transaction-card strong {
+    font-size: 17px;
+  }
+
+  .dashboard .dashboard-transaction-card h3 {
+    font-size: 14px;
+  }
+
+  .dashboard .summary-button {
+    width: 100%;
+  }
+}
+
+
+/* =====================================================
+   15. SCHERMI PARTICOLARMENTE STRETTI
+   ===================================================== */
+
+@media (max-width: 360px) {
+  .dashboard-actions-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard .dashboard-transaction-card {
+    grid-template-columns: minmax(0, 1fr);
+
+    grid-template-areas:
+      "title"
+      "account"
+      "amount"
+      "direction"
+      "date";
+
+    row-gap: 5px;
+  }
+
+  .dashboard .dashboard-transaction-card strong,
+  .dashboard .dashboard-transaction-card
+  p:nth-of-type(2) {
+    text-align: left;
+  }
+}
+
+
+/* =====================================================
+   16. ACCESSIBILITÀ E MOVIMENTO RIDOTTO
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-action,
+  .dashboard .summary-button {
+    transition: none;
+  }
+
+  .dashboard-action:hover {
+    transform: none;
+  }
+}

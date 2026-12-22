@@ -1,12 +1,18 @@
+
 import { useEffect, useState } from 'react'
 
 import { ApiError } from '../api/ApiError'
 import { getCustomerSummary } from '../api/customerApi'
+import { formatBalance } from '../utils/formatMoney'
+import type {
+  CustomerSummaryResponse,
+} from '../types/customer'
 
-import type { CustomerSummaryResponse } from '../types/customer'
+// =====================================================
+// 1. STATI DEL RIEPILOGO BANCARIO
+// =====================================================
 
 type SummaryState =
-  | { status: 'idle' }
   | { status: 'loading' }
   | {
       status: 'success'
@@ -18,26 +24,39 @@ type SummaryState =
       httpStatus: number | null
     }
 
+
+
+// =====================================================
+// 3. COMPONENTE RIEPILOGO BANCARIO
+// =====================================================
+
 function CustomerSummaryPanel() {
   const [state, setState] = useState<SummaryState>({
-    status: 'idle',
+    status: 'loading',
   })
 
   const [requestId, setRequestId] = useState(0)
 
-  function loadSummary() {
-    setState({ status: 'loading' })
+  // ===================================================
+  // 4. AGGIORNAMENTO MANUALE DEL RIEPILOGO
+  // ===================================================
+
+  function loadSummary(): void {
+    setState({
+      status: 'loading',
+    })
+
     setRequestId((previous) => previous + 1)
   }
 
-  useEffect(() => {
-    if (requestId === 0) {
-      return
-    }
+  // ===================================================
+  // 5. CARICAMENTO AUTOMATICO DAL BACKEND
+  // ===================================================
 
+  useEffect(() => {
     const controller = new AbortController()
 
-    async function fetchSummary() {
+    async function fetchSummary(): Promise<void> {
       try {
         const summary = await getCustomerSummary(
           controller.signal,
@@ -81,9 +100,33 @@ function CustomerSummaryPanel() {
     }
   }, [requestId])
 
+  // ===================================================
+  // 6. TESTO DEL PULSANTE IN BASE ALLO STATO
+  // ===================================================
+
+  let buttonLabel: string
+
+  switch (state.status) {
+    case 'loading':
+      buttonLabel = 'Caricamento...'
+      break
+
+    case 'error':
+      buttonLabel = 'Riprova'
+      break
+
+    case 'success':
+      buttonLabel = 'Aggiorna riepilogo'
+      break
+  }
+
+  // ===================================================
+  // 7. INTERFACCIA GRAFICA
+  // ===================================================
+
   return (
     <section
-      className="summary-panel"
+      className="summary-panel dashboard-summary-panel"
       aria-labelledby="summary-title"
       aria-busy={state.status === 'loading'}
     >
@@ -91,16 +134,13 @@ function CustomerSummaryPanel() {
         Riepilogo bancario
       </h2>
 
-      <div className="summary-feedback" aria-live="polite">
-        {state.status === 'idle' && (
-          <p className="summary-description">
-            Carica il riepilogo dal backend VallaBank.
-          </p>
-        )}
-
+      <div
+        className="summary-feedback"
+        aria-live="polite"
+      >
         {state.status === 'loading' && (
           <p className="summary-description">
-            Caricamento in corso...
+            Caricamento del riepilogo bancario...
           </p>
         )}
 
@@ -117,17 +157,56 @@ function CustomerSummaryPanel() {
         )}
 
         {state.status === 'success' && (
-          <div className="summary-metrics">
-            <article className="summary-metric">
-              <p>Conti totali</p>
-              <strong>{state.data.accountsCount}</strong>
-            </article>
+          <>
+            <div className="summary-metrics">
+              <article className="summary-metric">
+                <p>Conti totali</p>
+                <strong>
+                  {state.data.accountsCount}
+                </strong>
+              </article>
 
-            <article className="summary-metric">
-              <p>Conti attivi</p>
-              <strong>{state.data.activeAccounts}</strong>
-            </article>
-          </div>
+              <article className="summary-metric">
+                <p>Conti attivi</p>
+                <strong>
+                  {state.data.activeAccounts}
+                </strong>
+              </article>
+
+              {state.data.balancesByCurrency.map(
+                (balance) => (
+                <article
+                    key={balance.currency}
+                    className="summary-metric dashboard-balance-card"
+                  >
+                    <p>
+                      Saldo complessivo · {balance.currency}
+                    </p>
+
+                    <strong>
+                      {formatBalance(
+                        balance.totalBalance,
+                        balance.currency,
+                      )}
+                    </strong>
+
+                    <p>
+                      {balance.accounts}{' '}
+                      {balance.accounts === 1
+                        ? 'conto'
+                        : 'conti'}
+                    </p>
+                  </article>
+                ),
+              )}
+            </div>
+
+            {state.data.accountsCount === 0 && (
+              <p className="summary-description">
+                Non hai ancora conti bancari VallaBank.
+              </p>
+            )}
+          </>
         )}
       </div>
 
@@ -137,13 +216,7 @@ function CustomerSummaryPanel() {
         onClick={loadSummary}
         disabled={state.status === 'loading'}
       >
-        {state.status === 'loading'
-          ? 'Caricamento...'
-          : state.status === 'error'
-            ? 'Riprova'
-            : state.status === 'success'
-              ? 'Aggiorna riepilogo'
-              : 'Carica riepilogo'}
+        {buttonLabel}
       </button>
     </section>
   )
